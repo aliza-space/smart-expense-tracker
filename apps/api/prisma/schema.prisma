@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum AccountType {
+  CASH
+  BANK
+  CREDIT
+  INVESTMENT
+  OTHER
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String
+  email         String          @unique
+  passwordHash  String
+  baseCurrency  String          @default("INR")
+  accounts      Account[]
+  categories    Category[]
+  transactions  Transaction[]
+  budgets       Budget[]
+  recurringRules RecurringRule[]
+  notifications Notification[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  type         AccountType   @default(BANK)
+  currency     String      @default("INR")
+  openingBalance Decimal     @default(0) @db.Decimal(14, 2)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  type         TransactionType
+  color        String        @default("#6366f1")
+  icon         String        @default("circle")
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  recurringRules RecurringRule[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  @@unique([userId, name, type])
+  @@index([userId, type])
+}
+
+model Transaction {
+  id               String          @id @default(cuid())
+  userId           String
+  accountId        String?
+  categoryId       String?
+  type             TransactionType
+  amount           Decimal         @db.Decimal(14, 2)
+  originalCurrency String          @default("INR")
+  baseCurrency     String          @default("INR")
+  conversionRate   Decimal         @default(1) @db.Decimal(18, 8)
+  baseAmount       Decimal         @db.Decimal(14, 2)
+  description      String
+  merchant         String?
+  date             DateTime
+  importKey        String?
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account          Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  category         Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  @@unique([userId, importKey])
+  @@index([userId, date])
+  @@index([userId, categoryId])
+  @@index([userId, type])
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  categoryId String?
+  name       String
+  amount     Decimal  @db.Decimal(14, 2)
+  currency   String      @default("INR")
+  period     String   @default("MONTHLY")
+  startDate  DateTime
+  endDate    DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([userId, name, startDate])
+  @@index([userId, startDate, endDate])
+}
+
+model RecurringRule {
+  id          String              @id @default(cuid())
+  userId      String
+  categoryId  String?
+  description String
+  amount      Decimal             @db.Decimal(14, 2)
+  currency   String      @default("INR")
+  type        TransactionType
+  frequency   RecurrenceFrequency
+  nextRunAt   DateTime
+  active      Boolean             @default(true)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  @@index([userId, active, nextRunAt])
+}
+
+model ExchangeRate {
+  id           String   @id @default(cuid())
+  fromCurrency String
+  toCurrency   String
+  rate         Decimal  @db.Decimal(18, 8)
+  effectiveAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+  @@unique([fromCurrency, toCurrency, effectiveAt])
+  @@index([fromCurrency, toCurrency, effectiveAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  readAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([userId, readAt, createdAt])
+}

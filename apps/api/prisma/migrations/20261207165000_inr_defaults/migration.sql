@@ -1,0 +1,6 @@
+ALTER TABLE "User" ALTER COLUMN "baseCurrency" SET DEFAULT 'INR';
+ALTER TABLE "Account" ALTER COLUMN "currency" SET DEFAULT 'INR';
+ALTER TABLE "Transaction" ALTER COLUMN "originalCurrency" SET DEFAULT 'INR';
+ALTER TABLE "Transaction" ALTER COLUMN "baseCurrency" SET DEFAULT 'INR';
+ALTER TABLE "Budget" ALTER COLUMN "currency" SET DEFAULT 'INR';
+ALTER TABLE "RecurringRule" ALTER COLUMN "currency" SET DEFAULT 'INR';

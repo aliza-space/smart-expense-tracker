@@ -1,0 +1,26 @@
+{
+  "name": "smart-expense-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/ui"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @expense/api",
+    "dev:web": "npm run dev -w @expense/web",
+    "build": "npm run build -w @expense/api && npm run build -w @expense/web",
+    "typecheck": "npm run typecheck -w @expense/api && npm run typecheck -w @expense/web",
+    "test": "npm run test -w @expense/api",
+    "db:generate": "npm run db:generate -w @expense/api",
+    "db:migrate": "npm run db:migrate -w @expense/api",
+    "db:deploy": "npm run db:deploy -w @expense/api",
+    "db:studio": "npm run db:studio -w @expense/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
